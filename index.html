@@ -9,7 +9,12 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #d4d4d0; font-family: system-ui, sans-serif; }
   #ui { position: fixed; top: 12px; left: 12px; background: rgba(255,255,255,.88); padding: 10px 14px; border-radius: 8px; font-size: 13px; line-height: 1.7; box-shadow: 0 1px 6px rgba(0,0,0,.25); }
-  #ui h3 { margin: 0 0 4px; font-size: 14px; }
+  #ui { max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); overflow-y: auto; box-sizing: border-box; -webkit-overflow-scrolling: touch; }
+  #ui h3 { margin: 0 0 4px; font-size: 14px; cursor: pointer; user-select: none; display: flex; justify-content: space-between; gap: 12px; }
+  #ui.closed { padding: 6px 12px; }
+  #ui.closed h3 { margin: 0; }
+  #ui.closed #uibody { display: none; }
+  @media (max-width: 700px) { #ui { font-size: 12px; line-height: 1.5; max-height: 55vh; } #ui input[type=range] { width: 110px; } }
   #ui label { display: block; cursor: pointer; }
   #ui input[type=range] { width: 150px; vertical-align: middle; }
   #ui fieldset { margin: 6px 0; padding: 2px 8px 4px; border: 1px solid #bbb; border-radius: 6px; }
@@ -20,7 +25,8 @@
 </head>
 <body>
 <div id="ui">
-  <h3>Tầng 8 + Tầng 9</h3>
+  <h3 id="uihead"><span>Tầng 8 + Tầng 9</span><span id="uiarrow">▾</span></h3>
+<div id="uibody">
   <label><input type="checkbox" id="t8" checked> Tầng 8 (kính + rèm, 11,6 × 6,4 m, 3 ô)</label>
   <label><input type="checkbox" id="t9" checked> Tầng 9 (tường kính + rèm, 13 × 6,4 m, 3 ô)</label>
   <label><input type="checkbox" id="old" checked> Tường nhà cũ</label>
@@ -46,7 +52,16 @@
   <label>Tách tầng: <input type="range" id="gap" min="0" max="4" step="0.1" value="0"></label>
   <small>Chuột trái: xoay · phải: kéo · lăn: zoom</small>
 </div>
+</div>
 
+<script>
+(() => {   // menu thu gọn được; mặc định thu gọn trên điện thoại
+  const ui = document.getElementById('ui'), ar = document.getElementById('uiarrow');
+  const set = c => { ui.classList.toggle('closed', c); ar.textContent = c ? '☰ Menu' : '▾'; };
+  set(innerWidth <= 700);
+  document.getElementById('uihead').onclick = () => set(!ui.classList.contains('closed'));
+})();
+</script>
 <script type="importmap">
 { "imports": {
   "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
