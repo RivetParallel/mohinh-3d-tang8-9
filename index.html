@@ -534,6 +534,7 @@ function label(text, pos, size = 0.6, color = '#c0392b', cw = 320) {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
   sp.scale.set(size * cw / 80, size, 1); sp.position.copy(pos); sp.renderOrder = 10;
   cur.add(sp);
+  return sp;
 }
 // đường kích thước từ a đến b, kèm gạch chắn đầu (vuông góc theo hướng tick) và nhãn ở giữa
 function dim(a, b, tick, text, size) {
@@ -599,7 +600,8 @@ const mm = v => String(Math.round(v * 1000));
 /* ================= QUY CÁCH THÉP TẦNG 9 (theo bản vẽ tay) — sửa bảng STEEL để đổi nhãn/vị trí ================= */
 const steel = new THREE.Group(); steel.name = 'steel'; dims9.add(steel);
 const steel8 = new THREE.Group(); steel8.name = 'steel8'; dims.add(steel8);
-function steelCallouts(grp, o, yb, L, colsX, fd) {   // o: x bắt đầu, yb: cao độ sàn (thế giới), L: dài tầng, colsX: x các cột hàng trước, fd: cửa mặt trước đầu tiên
+const calloutSprites = [], CALLOUT_KEYS = ['keo', 'dontay', 'bien50x200', 'hoitrai', 'hoiphai', 'cot', 'vach'];
+function steelCallouts(grp, f, o, yb, L, colsX, fd) {   // o: x bắt đầu, yb: cao độ sàn (thế giới), L: dài tầng, colsX: x các cột hàng trước, fd: cửa mặt trước đầu tiên
   const { W, H } = P, yr = yb + H - P.beamH / 2;   // yr: cao độ tâm kèo mái
   const dx = L / Math.ceil(L / P.glassX - 1e-6), dz = W / Math.ceil(W / P.glassZ - 1e-6);
   const yd = yb + (H - P.beamH - P.door.h) / 2 + 0.75;   // giữa chiều cao cửa
@@ -615,16 +617,17 @@ function steelCallouts(grp, o, yb, L, colsX, fd) {   // o: x bắt đầu, yb: c
   ];
   cur = grp;
   const col = new THREE.Color(0x1f5fbf), lm = new THREE.LineBasicMaterial({ color: col, depthTest: false });
-  ITEMS.forEach(([text, t, l]) => {
+  ITEMS.forEach(([text, t, l], idx) => {
     const A = new THREE.Vector3(...t), B = new THREE.Vector3(...l);
     const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([A, B]), lm); ln.renderOrder = 10; grp.add(ln);
     const dot = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 10), new THREE.MeshBasicMaterial({ color: col, depthTest: false })); dot.position.copy(A); dot.renderOrder = 11; grp.add(dot);
-    label(text, B, 0.4, '#1f5fbf', Math.max(320, text.length * 30 + 40));
+    const sp = label(text, B, 0.4, '#1f5fbf', Math.max(320, text.length * 30 + 40));
+    sp.userData.key = f + ':' + CALLOUT_KEYS[idx]; calloutSprites.push(sp);   // bấm nhãn => làm sáng nhóm cấu kiện
   });
   cur = dims;
 }
-steelCallouts(steel, P.offset9, P.H, P.L9, P.cols9X, P.doors9.front[0]);
-steelCallouts(steel8, 0, 0, P.L8, P.cols8X, P.doors8.front[0]);
+steelCallouts(steel, '9', P.offset9, P.H, P.L9, P.cols9X, P.doors9.front[0]);
+steelCallouts(steel8, '8', 0, 0, P.L8, P.cols8X, P.doors8.front[0]);
 
 scene.add(dims);
 
@@ -658,8 +661,11 @@ function applyHL() {
   renderer.domElement.addEventListener('pointerup', e => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;   // kéo xoay thì bỏ qua
     pt.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); rc.setFromCamera(pt, camera);
-    const hit = rc.intersectObjects(Object.values(specMeshes).flat(), false)[0];
-    pinned = hit ? (pinned === hit.object.userData.key ? null : hit.object.userData.key) : null; applyHL();
+    const vis = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+    const hit = rc.intersectObjects([...calloutSprites, ...Object.values(specMeshes).flat()], false).filter(h => h.object.isSprite ? vis(h.object) : vis(h.object))[0];
+    const sprHit = rc.intersectObjects(calloutSprites, false).filter(h => vis(h.object))[0];   // nhãn luôn ưu tiên vì vẽ đè lên mọi thứ
+    const key = (sprHit || hit)?.object.userData.key;
+    pinned = key ? (pinned === key ? null : key) : null; applyHL();
   });
 }
 
