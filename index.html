@@ -11,7 +11,9 @@
   #ui { position: fixed; top: 12px; left: 12px; background: rgba(255,255,255,.88); padding: 10px 14px; border-radius: 8px; font-size: 13px; line-height: 1.7; box-shadow: 0 1px 6px rgba(0,0,0,.25); }
   #ui { max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); overflow-y: auto; box-sizing: border-box; -webkit-overflow-scrolling: touch; }
   #ui h3 { margin: 0 0 4px; font-size: 14px; cursor: pointer; user-select: none; display: flex; justify-content: space-between; gap: 12px; }
+  #ui h3 { position: sticky; top: 0; margin: -10px -14px 4px; padding: 10px 14px 6px; background: rgba(255,255,255,.97); z-index: 2; border-radius: 8px 8px 0 0; }
   #ui.closed { padding: 6px 12px; }
+  #ui.closed h3 { position: static; margin: 0; padding: 0; background: none; }
   #ui.closed h3 { margin: 0; }
   #ui.closed #uibody { display: none; }
   @media (max-width: 700px) { #ui { font-size: 12px; line-height: 1.5; max-height: 55vh; } #ui input[type=range] { width: 110px; } }
